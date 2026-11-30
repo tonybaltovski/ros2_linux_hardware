@@ -13,7 +13,7 @@ It coexists with [`linux_i2c_devices`](../linux_i2c_devices/) — IIO drives the
 
 ## Setup (BMI160 on a Raspberry Pi)
 
-1. **Enable I2C** (`raspi-config` → Interface Options → I2C).
+1. **Enable I2C**; see the [Raspberry Pi setup](../docs/raspberry-pi.md#2-enable-i2c).
 2. **Install the device-tree overlay** so the kernel binds `bmi160_i2c`:
    ```bash
    cd $(ros2 pkg prefix linux_iio_devices)/share/linux_iio_devices/overlays

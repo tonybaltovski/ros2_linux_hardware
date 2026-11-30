@@ -85,3 +85,72 @@ counterclockwise is positive. The sample time is in seconds from the same
 process's steady clock. Failed reads invalidate both states. The device's
 maximum measurement rate is 10 Hz; I2C transactions can block the control
 loop. Calibrate the compass and verify its mounting and declination.
+
+## BMI160 — IMU via `imu_sensor_broadcaster`
+
+```bash
+ros2 launch linux_i2c_ros2_control bmi160_imu_broadcaster.launch.py
+```
+
+Loads a `ros2_control` `SensorInterface` for the BMI160 and spawns
+`imu_sensor_broadcaster`, which publishes `sensor_msgs/msg/Imu` on
+`/imu_broadcaster/imu`.
+Configure the I2C address and full-scale ranges via the URDF
+[`bmi160_demo.urdf.xacro`](urdf/bmi160_demo.urdf.xacro).
+
+For interactive testing without an IMU:
+
+```bash
+ros2 launch linux_i2c_ros2_control bmi160_imu_broadcaster.launch.py mock_hardware:=true
+ros2 topic pub --once /mock_imu_input/commands std_msgs/msg/Float64MultiArray \
+  "{data: [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.2, 0.0, 0.0, 9.81]}"
+ros2 topic echo /imu_broadcaster/imu
+```
+
+The array sets quaternion x/y/z/w, angular velocity x/y/z, then linear
+acceleration x/y/z. The mock does not produce real sensor data or a valid
+steady-clock sample timestamp.
+
+## GPIO — via `gpio_command_controller`
+
+```bash
+ros2 launch linux_i2c_ros2_control gpio_ros2_control.launch.py
+```
+
+Loads a generic Linux GPIO `SystemInterface` and spawns
+`gpio_controllers/GpioCommandController`. Default URDF
+[`raspi_gpio.urdf.xacro`](urdf/raspi_gpio.urdf.xacro)
+exposes one output (`led`, BCM 17) and one input (`button`, BCM 27, pull-up).
+These defaults are for Raspberry Pi; for Jetson pin mapping and configuration,
+see the [Jetson GPIO guide](../linux_gpio_interface/README.md#jetson-gpio-wiring).
+
+Launch arguments:
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `chip` | `/dev/gpiochip0` | GPIO chip device path |
+| `led_line` | `17` | Line offset for the LED |
+| `button_line` | `27` | Line offset for the button |
+| `mock_hardware` | `false` | Use a software GPIO system instead of a chip |
+
+To drive the mock button input while observing the normal GPIO controller:
+
+```bash
+ros2 launch linux_i2c_ros2_control gpio_ros2_control.launch.py mock_hardware:=true
+ros2 topic pub --once /mock_button_input/commands std_msgs/msg/Float64MultiArray "{data: [1.0]}"
+ros2 topic echo /gpio_command_controller/gpio_states
+```
+
+The ordinary GPIO command controller still drives the mock LED output.
+
+URDF schema (per `<gpio>`):
+
+- `<param name="line">N</param>` — line offset on the chip (required).
+- `<param name="direction">input|output</param>` — required.
+- `<param name="initial_value">0|1</param>` — output only, default `0`.
+- `<param name="bias">as_is|disabled|pull_up|pull_down</param>` — input only, default `as_is`.
+- `<param name="drive">push_pull|open_drain|open_source</param>` — output only, default `push_pull`.
+
+Hardware-level params:
+
+- `<param name="chip">/dev/gpiochip0</param>` (default).
