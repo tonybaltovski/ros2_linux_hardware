@@ -1,0 +1,8 @@
+<library path="linux_i2c_ros2_control">
+  <class
+    name="linux_i2c_ros2_control/Pca9685PwmSystem"
+    type="linux_i2c_ros2_control::Pca9685PwmSystem"
+    base_class_type="hardware_interface::SystemInterface">
+    <description>PCA9685 PWM outputs with normalized commands.</description>
+  </class>
+</library>

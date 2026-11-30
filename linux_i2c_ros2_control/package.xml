@@ -33,5 +33,6 @@
     <build_type>ament_cmake</build_type>
     <hardware_interface plugin="${prefix}/bmi160_sensor_hardware_plugin.xml"/>
     <hardware_interface plugin="${prefix}/gpio_system_plugin.xml"/>
+    <hardware_interface plugin="${prefix}/pca9685_pwm_system_plugin.xml"/>
   </export>
 </package>
