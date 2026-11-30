@@ -2,9 +2,9 @@ screen_from_str_topic:
   display_type:
     type: string
     default_value: "lcm1602"
-    description: "Display type: 'lcm1602' or 'ssd1306'."
+    description: "Display type: 'lcm1602', 'ssd1306', or 'mock'."
     validation:
-      one_of<>: [["lcm1602", "ssd1306"]]
+      one_of<>: [["lcm1602", "ssd1306", "mock"]]
   i2c_bus:
     type: int
     default_value: 1

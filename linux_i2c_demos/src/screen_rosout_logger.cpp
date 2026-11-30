@@ -32,6 +32,7 @@
 #include "linux_i2c_devices/screen.hpp"
 #include "linux_i2c_devices/ssd1306.hpp"
 #include "linux_i2c_interface/i2c_interface.hpp"
+#include "mock_screen.hpp"
 
 #include <rcl_interfaces/msg/log.hpp>
 #include <rclcpp/rclcpp.hpp>
@@ -45,11 +46,15 @@ public:
       std::make_shared<screen_rosout_logger::ParamListener>(this->get_node_parameters_interface());
     const auto params = param_listener_->get_params();
 
-    auto i2c_interface =
-      std::make_shared<linux_i2c_interface::I2cInterface>(static_cast<uint8_t>(params.i2c_bus));
-
-    if (params.display_type == "ssd1306")
+    if (params.display_type == "mock")
     {
+      screen_ = std::make_unique<MockScreen>(
+        *this, static_cast<uint8_t>(params.rows), static_cast<uint8_t>(params.columns));
+    }
+    else if (params.display_type == "ssd1306")
+    {
+      auto i2c_interface =
+        std::make_shared<linux_i2c_interface::I2cInterface>(static_cast<uint8_t>(params.i2c_bus));
       screen_ = std::make_unique<linux_i2c_devices::Ssd1306>(
         i2c_interface, static_cast<uint8_t>(params.device_id));
       RCLCPP_INFO(
@@ -58,6 +63,8 @@ public:
     }
     else
     {
+      auto i2c_interface =
+        std::make_shared<linux_i2c_interface::I2cInterface>(static_cast<uint8_t>(params.i2c_bus));
       screen_ = std::make_unique<linux_i2c_devices::Lcm1602>(
         i2c_interface, static_cast<uint8_t>(params.device_id), static_cast<uint8_t>(params.rows),
         static_cast<uint8_t>(params.columns));

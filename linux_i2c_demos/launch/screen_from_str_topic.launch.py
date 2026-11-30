@@ -28,6 +28,7 @@ def generate_launch_description():
 
     is_lcm1602 = IfCondition(PythonExpression(['"', display_type, '" == "lcm1602"']))
     is_ssd1306 = IfCondition(PythonExpression(['"', display_type, '" == "ssd1306"']))
+    is_mock = IfCondition(PythonExpression(['"', display_type, '" == "mock"']))
 
     common_params = {
         'display_type': display_type,
@@ -40,8 +41,8 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 'display_type',
                 default_value='lcm1602',
-                choices=['lcm1602', 'ssd1306'],
-                description='Display type: lcm1602 or ssd1306.',
+                choices=['lcm1602', 'ssd1306', 'mock'],
+                description='Display type: lcm1602, ssd1306, or mock.',
             ),
             DeclareLaunchArgument('i2c_bus', default_value='1', description='I2C bus number.'),
             DeclareLaunchArgument(
@@ -73,6 +74,14 @@ def generate_launch_description():
                         'columns': columns,
                     },
                 ],
+            ),
+            Node(
+                package='linux_i2c_demos',
+                executable='screen_from_str_topic',
+                name='screen_from_str_topic',
+                output='screen',
+                condition=is_mock,
+                parameters=[common_params, {'rows': rows, 'columns': columns}],
             ),
             Node(
                 package='linux_i2c_demos',
