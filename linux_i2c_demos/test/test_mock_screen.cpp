@@ -12,10 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <gtest/gtest.h>
+
 #include <chrono>
 #include <string>
 
-#include <gtest/gtest.h>
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/string.hpp>
 
@@ -29,8 +30,7 @@ TEST(MockScreen, PublishesDisplayAndRejectsInvalidCursor)
       "mock_screen_test", rclcpp::NodeOptions().use_intra_process_comms(true));
     std::string display;
     auto subscription = node->create_subscription<std_msgs::msg::String>(
-      "~/mock_display", 10,
-      [&display](const std_msgs::msg::String & msg) { display = msg.data; });
+      "~/mock_display", 10, [&display](const std_msgs::msg::String & msg) { display = msg.data; });
     MockScreen screen(*node, 2, 4);
     EXPECT_EQ(screen.initialize(), 0);
     EXPECT_EQ(screen.set_cursor(2, 0), -1);
