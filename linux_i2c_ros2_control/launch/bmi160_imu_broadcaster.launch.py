@@ -13,7 +13,9 @@
 # limitations under the License.
 
 from launch import LaunchDescription
-from launch.substitutions import Command, FindExecutable, PathJoinSubstitution
+from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
+from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
@@ -28,6 +30,8 @@ def generate_launch_description():
                 FindExecutable(name='xacro'),
                 ' ',
                 PathJoinSubstitution([pkg_share, 'urdf', 'bmi160_demo.urdf.xacro']),
+                ' mock_hardware:=',
+                LaunchConfiguration('mock_hardware'),
             ]
         ),
         value_type=str,
@@ -59,8 +63,18 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument(
+                'mock_hardware', default_value='false', choices=['false', 'true']
+            ),
             control_node,
             robot_state_pub,
             imu_broadcaster_spawner,
+            Node(
+                package='controller_manager',
+                executable='spawner',
+                arguments=['mock_imu_input'],
+                condition=IfCondition(LaunchConfiguration('mock_hardware')),
+                output='screen',
+            ),
         ]
     )

@@ -4,6 +4,8 @@ controller_manager:
 
     gpio_command_controller:
       type: gpio_controllers/GpioCommandController
+    mock_button_input:
+      type: forward_command_controller/ForwardCommandController
 
 gpio_command_controller:
   ros__parameters:
@@ -21,3 +23,9 @@ gpio_command_controller:
       button:
         interfaces:
           - value
+
+mock_button_input:
+  ros__parameters:
+    joints:
+      - button
+    interface_name: value

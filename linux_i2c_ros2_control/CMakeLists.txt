@@ -88,6 +88,8 @@ if(BUILD_TESTING)
   target_link_libraries(test_bmi160_sensor_hardware ${PROJECT_NAME})
   ament_add_gtest(test_hmc6343_sensor_hardware test/test_hmc6343_sensor_hardware.cpp)
   target_link_libraries(test_hmc6343_sensor_hardware ${PROJECT_NAME})
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_mock_hardware test/test_mock_hardware.py)
   find_package(ament_lint_auto REQUIRED)
   list(APPEND AMENT_LINT_AUTO_EXCLUDE
     ament_cmake_copyright

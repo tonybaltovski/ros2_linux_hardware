@@ -13,10 +13,11 @@
 # limitations under the License.
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, RegisterEventHandler
-from launch.event_handlers import OnProcessExit
+from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -40,7 +41,7 @@ def generate_launch_description():
     pkg = FindPackageShare('linux_i2c_ros2_control')
 
     robot_description = {
-        'robot_description': Command(
+        'robot_description': ParameterValue(Command(
             [
                 'xacro ',
                 PathJoinSubstitution([pkg, 'urdf', 'raspi_gpio.urdf.xacro']),
@@ -50,8 +51,10 @@ def generate_launch_description():
                 LaunchConfiguration('led_line'),
                 ' button_line:=',
                 LaunchConfiguration('button_line'),
+                ' mock_hardware:=',
+                LaunchConfiguration('mock_hardware'),
             ]
-        ),
+        ), value_type=str),
     }
 
     controllers_yaml = PathJoinSubstitution([pkg, 'config', 'gpio_controllers.yaml'])
@@ -82,14 +85,18 @@ def generate_launch_description():
             chip_arg,
             led_line_arg,
             button_line_arg,
+            DeclareLaunchArgument(
+                'mock_hardware', default_value='false', choices=['false', 'true']
+            ),
             control_node,
             robot_state_pub,
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=control_node,
-                    on_exit=[],
-                ),
-            ),
             spawn_gpio,
+            Node(
+                package='controller_manager',
+                executable='spawner',
+                arguments=['mock_button_input'],
+                condition=IfCondition(LaunchConfiguration('mock_hardware')),
+                output='screen',
+            ),
         ]
     )

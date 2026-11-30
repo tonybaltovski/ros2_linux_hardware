@@ -10,6 +10,7 @@
   -->
 
   <xacro:arg name="chip"         default="/dev/gpiochip0"/>
+  <xacro:arg name="mock_hardware" default="false"/>
   <xacro:arg name="led_line"     default="17"/>
   <xacro:arg name="button_line"  default="27"/>
 
@@ -17,8 +18,14 @@
 
   <ros2_control name="RaspiGpio" type="system">
     <hardware>
-      <plugin>linux_i2c_ros2_control/GpioSystem</plugin>
-      <param name="chip">$(arg chip)</param>
+      <xacro:if value="$(arg mock_hardware)">
+        <plugin>mock_components/GenericSystem</plugin>
+        <param name="mock_gpio_commands">true</param>
+      </xacro:if>
+      <xacro:unless value="$(arg mock_hardware)">
+        <plugin>linux_i2c_ros2_control/GpioSystem</plugin>
+        <param name="chip">$(arg chip)</param>
+      </xacro:unless>
     </hardware>
 
     <gpio name="led">

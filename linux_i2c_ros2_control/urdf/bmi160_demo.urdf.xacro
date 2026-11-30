@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="bmi160_demo">
 
+  <xacro:arg name="mock_hardware" default="false"/>
   <link name="base_link"/>
 
   <link name="bmi160_link">
@@ -18,14 +19,20 @@
   </joint>
 
   <!-- ros2_control sensor block: a single BMI160 IMU. -->
-  <ros2_control name="bmi160_system" type="sensor">
+  <ros2_control name="bmi160_system" type="${'system' if '$(arg mock_hardware)' == 'true' else 'sensor'}">
     <hardware>
-      <plugin>linux_i2c_ros2_control/Bmi160SensorHardware</plugin>
-      <param name="i2c_bus">1</param>
-      <!-- 0x69 (=105) for boards with SDO tied high; 0x68 otherwise. -->
-      <param name="device_id">0x69</param>
-      <param name="accel_range_g">2</param>
-      <param name="gyro_range_dps">2000</param>
+      <xacro:if value="$(arg mock_hardware)">
+        <plugin>mock_components/GenericSystem</plugin>
+        <param name="mock_sensor_commands">true</param>
+      </xacro:if>
+      <xacro:unless value="$(arg mock_hardware)">
+        <plugin>linux_i2c_ros2_control/Bmi160SensorHardware</plugin>
+        <param name="i2c_bus">1</param>
+        <!-- 0x69 (=105) for boards with SDO tied high; 0x68 otherwise. -->
+        <param name="device_id">0x69</param>
+        <param name="accel_range_g">2</param>
+        <param name="gyro_range_dps">2000</param>
+      </xacro:unless>
     </hardware>
     <sensor name="bmi160">
       <state_interface name="orientation.x"/>
