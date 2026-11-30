@@ -80,3 +80,19 @@ jobs:
             linux_i2c_demos
             linux_i2c_devices
             linux_i2c_interface
+
+  ros_control_ci:
+    name: jazzy ros2_control CI
+    runs-on: ubuntu-latest
+    container:
+      image: rostooling/setup-ros-docker:ubuntu-noble-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ros-tooling/action-ros-ci@v0.4
+        with:
+          target-ros2-distro: jazzy
+          package-name: |
+            linux_gpio_interface
+            linux_i2c_devices
+            linux_i2c_interface
+            linux_i2c_ros2_control
