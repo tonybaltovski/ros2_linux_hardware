@@ -25,6 +25,7 @@ find_package(linux_gpio_interface REQUIRED)
 add_library(${PROJECT_NAME} SHARED
   src/bmi160_sensor_hardware.cpp
   src/gpio_system.cpp
+  src/hmc6343_sensor_hardware.cpp
   src/pca9685_pwm_system.cpp
 )
 target_include_directories(${PROJECT_NAME} PUBLIC
@@ -49,6 +50,9 @@ pluginlib_export_plugin_description_file(
 )
 
 pluginlib_export_plugin_description_file(
+  hardware_interface hmc6343_sensor_hardware_plugin.xml
+)
+pluginlib_export_plugin_description_file(
   hardware_interface pca9685_pwm_system_plugin.xml
 )
 
@@ -72,7 +76,7 @@ install(
 
 install(
   FILES bmi160_sensor_hardware_plugin.xml gpio_system_plugin.xml
-    pca9685_pwm_system_plugin.xml
+    hmc6343_sensor_hardware_plugin.xml pca9685_pwm_system_plugin.xml
   DESTINATION share/${PROJECT_NAME}
 )
 
@@ -82,6 +86,8 @@ if(BUILD_TESTING)
   target_link_libraries(test_pca9685_pwm_system ${PROJECT_NAME})
   ament_add_gtest(test_bmi160_sensor_hardware test/test_bmi160_sensor_hardware.cpp)
   target_link_libraries(test_bmi160_sensor_hardware ${PROJECT_NAME})
+  ament_add_gtest(test_hmc6343_sensor_hardware test/test_hmc6343_sensor_hardware.cpp)
+  target_link_libraries(test_hmc6343_sensor_hardware ${PROJECT_NAME})
   find_package(ament_lint_auto REQUIRED)
   list(APPEND AMENT_LINT_AUTO_EXCLUDE
     ament_cmake_copyright

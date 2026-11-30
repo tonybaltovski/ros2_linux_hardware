@@ -1,0 +1,7 @@
+<library path="linux_i2c_ros2_control">
+  <class name="linux_i2c_ros2_control/Hmc6343SensorHardware"
+    type="linux_i2c_ros2_control::Hmc6343SensorHardware"
+    base_class_type="hardware_interface::SensorInterface">
+    <description>HMC6343 compass with true-north ENU yaw and sample time.</description>
+  </class>
+</library>

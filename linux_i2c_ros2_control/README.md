@@ -58,3 +58,30 @@ pulses is not necessarily safe for a particular ESC, and I2C failure or process
 termination can leave the PCA9685 generating its last output. Do not use it to
 operate a vessel without ESC-specific configuration and an independent
 watchdog or motor-power cutoff. Verify signal behavior on a bench first.
+
+## HMC6343 compass
+
+`linux_i2c_ros2_control/Hmc6343SensorHardware` is a synchronous sensor plugin.
+Declare one sensor with `yaw` and `sample_time_seconds` state interfaces:
+
+```xml
+<ros2_control name="compass" type="sensor">
+  <hardware>
+    <plugin>linux_i2c_ros2_control/Hmc6343SensorHardware</plugin>
+    <param name="i2c_bus">BUS</param>
+    <param name="device_id">DECIMAL_ADDRESS</param>
+    <param name="magnetic_declination_rad">DECLINATION_RADIANS</param>
+  </hardware>
+  <sensor name="compass">
+    <state_interface name="yaw"/>
+    <state_interface name="sample_time_seconds"/>
+  </sensor>
+</ros2_control>
+```
+
+Replace each placeholder with values for your setup. Declination is east-positive.
+The yaw state is true-north ENU yaw in radians: east is zero and
+counterclockwise is positive. The sample time is in seconds from the same
+process's steady clock. Failed reads invalidate both states. The device's
+maximum measurement rate is 10 Hz; I2C transactions can block the control
+loop. Calibrate the compass and verify its mounting and declination.
