@@ -14,6 +14,8 @@
 
 #include "linux_i2c_ros2_control/bmi160_sensor_hardware.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -108,6 +110,15 @@ hardware_interface::CallbackReturn Bmi160SensorHardware::on_init(
     return hardware_interface::CallbackReturn::ERROR;
   }
   sensor_name_ = info_.sensors[0].name;
+  const auto & state_interfaces = info_.sensors[0].state_interfaces;
+  export_sample_time_ = std::any_of(
+    state_interfaces.begin(), state_interfaces.end(),
+    [](const auto & state) { return state.name == "sample_time_seconds"; });
+  if (export_sample_time_ && info_.is_async)
+  {
+    RCLCPP_ERROR(get_logger(), "sample_time_seconds requires synchronous BMI160 hardware reads");
+    return hardware_interface::CallbackReturn::ERROR;
+  }
 
   try
   {
@@ -137,6 +148,7 @@ hardware_interface::CallbackReturn Bmi160SensorHardware::on_init(
   state_[kOrientationY] = 0.0;
   state_[kOrientationZ] = 0.0;
   state_[kOrientationW] = 1.0;
+  sample_time_seconds_ = std::numeric_limits<double>::quiet_NaN();
 
   RCLCPP_INFO(
     get_logger(), "Bmi160SensorHardware configured: sensor='%s' bus=%d addr=0x%02X",
@@ -167,6 +179,7 @@ hardware_interface::CallbackReturn Bmi160SensorHardware::on_configure(
 hardware_interface::CallbackReturn Bmi160SensorHardware::on_activate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
+  invalidate_sample();
   if (!imu_)
   {
     RCLCPP_ERROR(get_logger(), "BMI160 driver not constructed; was on_configure called?");
@@ -183,6 +196,7 @@ hardware_interface::CallbackReturn Bmi160SensorHardware::on_activate(
 hardware_interface::CallbackReturn Bmi160SensorHardware::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
+  invalidate_sample();
   if (imu_ && imu_->stop() < 0)
   {
     RCLCPP_WARN(get_logger(), "Failed to stop BMI160");
@@ -193,6 +207,7 @@ hardware_interface::CallbackReturn Bmi160SensorHardware::on_deactivate(
 hardware_interface::CallbackReturn Bmi160SensorHardware::on_cleanup(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
+  invalidate_sample();
   imu_.reset();
   i2c_interface_.reset();
   return hardware_interface::CallbackReturn::SUCCESS;
@@ -201,7 +216,7 @@ hardware_interface::CallbackReturn Bmi160SensorHardware::on_cleanup(
 std::vector<hardware_interface::StateInterface> Bmi160SensorHardware::export_state_interfaces()
 {
   std::vector<hardware_interface::StateInterface> ifaces;
-  ifaces.reserve(10);
+  ifaces.reserve(export_sample_time_ ? 11 : 10);
 
   const auto add = [&](const std::string & iface_name, std::size_t idx)
   { ifaces.emplace_back(sensor_name_, iface_name, &state_[idx]); };
@@ -216,8 +231,19 @@ std::vector<hardware_interface::StateInterface> Bmi160SensorHardware::export_sta
   add("linear_acceleration.x", kLinearAccelerationX);
   add("linear_acceleration.y", kLinearAccelerationY);
   add("linear_acceleration.z", kLinearAccelerationZ);
+  if (export_sample_time_)
+  {
+    ifaces.emplace_back(sensor_name_, "sample_time_seconds", &sample_time_seconds_);
+  }
 
   return ifaces;
+}
+
+void Bmi160SensorHardware::invalidate_sample()
+{
+  const double invalid = std::numeric_limits<double>::quiet_NaN();
+  std::fill(state_.begin() + kAngularVelocityX, state_.end(), invalid);
+  sample_time_seconds_ = invalid;
 }
 
 hardware_interface::return_type Bmi160SensorHardware::read(
@@ -225,9 +251,12 @@ hardware_interface::return_type Bmi160SensorHardware::read(
 {
   if (!imu_)
   {
+    invalidate_sample();
+    RCLCPP_ERROR(get_logger(), "BMI160 driver not configured");
     return hardware_interface::return_type::ERROR;
   }
 
+  const auto read_started = std::chrono::steady_clock::now();
   double ax_g = 0.0;
   double ay_g = 0.0;
   double az_g = 0.0;
@@ -236,10 +265,9 @@ hardware_interface::return_type Bmi160SensorHardware::read(
   double gz_dps = 0.0;
   if (imu_->read_imu(ax_g, ay_g, az_g, gx_dps, gy_dps, gz_dps) < 0)
   {
-    // Don't propagate ERROR upward -- a transient bus glitch shouldn't deactivate
-    // the controller. Throttled warn instead and reuse the previous sample.
+    invalidate_sample();
     RCLCPP_WARN_THROTTLE(
-      get_logger(), *get_clock(), 2000, "BMI160 read failed; reusing previous sample");
+      get_logger(), *get_clock(), 2000, "BMI160 read failed; marking sample invalid");
     return hardware_interface::return_type::OK;
   }
 
@@ -249,6 +277,7 @@ hardware_interface::return_type Bmi160SensorHardware::read(
   state_[kAngularVelocityX] = gx_dps * k_deg_to_rad;
   state_[kAngularVelocityY] = gy_dps * k_deg_to_rad;
   state_[kAngularVelocityZ] = gz_dps * k_deg_to_rad;
+  sample_time_seconds_ = std::chrono::duration<double>(read_started.time_since_epoch()).count();
 
   return hardware_interface::return_type::OK;
 }

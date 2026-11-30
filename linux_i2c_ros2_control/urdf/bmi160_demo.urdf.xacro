@@ -35,6 +35,7 @@
       <state_interface name="angular_velocity.x"/>
       <state_interface name="angular_velocity.y"/>
       <state_interface name="angular_velocity.z"/>
+      <state_interface name="sample_time_seconds"/>
       <state_interface name="linear_acceleration.x"/>
       <state_interface name="linear_acceleration.y"/>
       <state_interface name="linear_acceleration.z"/>

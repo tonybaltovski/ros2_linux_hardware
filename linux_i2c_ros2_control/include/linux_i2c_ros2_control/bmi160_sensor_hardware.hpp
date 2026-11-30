@@ -20,6 +20,7 @@
 #pragma once
 
 #include <array>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -48,6 +49,8 @@ namespace linux_i2c_ros2_control
  *   orientation.{x,y,z,w} (fixed to identity; chip has no fusion),
  *   angular_velocity.{x,y,z}    (rad/s),
  *   linear_acceleration.{x,y,z} (m/s^2).
+ * If declared in the URDF, `sample_time_seconds` provides the steady-clock
+ * time at the start of the last successful read; invalid samples use NaN.
  */
 class Bmi160SensorHardware : public hardware_interface::SensorInterface
 {
@@ -73,6 +76,8 @@ public:
     const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
 private:
+  void invalidate_sample();
+
   // Configuration (parsed in on_init).
   int i2c_bus_{1};
   uint8_t device_id_{linux_i2c_devices::BMI160_DEFAULT_ADDRESS};
@@ -90,6 +95,8 @@ private:
   //   [4..6] angular_velocity x,y,z (rad/s)
   //   [7..9] linear_acceleration x,y,z (m/s^2)
   std::array<double, 10> state_{};
+  double sample_time_seconds_{std::numeric_limits<double>::quiet_NaN()};
+  bool export_sample_time_{false};
 };
 
 }  // namespace linux_i2c_ros2_control
